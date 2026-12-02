@@ -14,6 +14,7 @@ import requests
 from PIL import Image
 from fake_useragent import UserAgent
 from selenium import webdriver
+from selenium.common.exceptions import ElementClickInterceptedException
 from selenium.common import NoSuchElementException, SessionNotCreatedException, ElementNotInteractableException
 from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver.chromium.webdriver import ChromiumDriver
@@ -401,7 +402,13 @@ def make_checkin():
             log.info(f"Ищем и нажимаем на награду который надо получить")
             selector = "div[class*='CalendarItem_base'][class*='CalendarItem_default']"
             first_element = DRIVER.find_element(By.CSS_SELECTOR, selector)
-            first_element.click()
+            try:
+                first_element.click()
+            except ElementClickInterceptedException as exc:
+                if 'id="cookie-banner"' not in exc.msg:
+                    raise
+                log.info("Баннер cookie перекрыл награду, нажимаем через JavaScript")
+                DRIVER.execute_script("arguments[0].click()", first_element)
 
             t = 5
             log.info(f"Ждем {t} сек.")
